@@ -1,0 +1,213 @@
+{
+  "entities": {
+    "VaultSettings": {
+      "title": "VaultSettings",
+      "description": "Global family vault configuration managed by the administrator.",
+      "type": "object",
+      "properties": {
+        "autoJoinEnabled": { "type": "boolean" },
+        "memberLimit": { "type": "number" },
+        "allowDownloads": { "type": "boolean" },
+        "driveFolderName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "maxFileSizeMb": { "type": "number" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["autoJoinEnabled", "memberLimit", "allowDownloads", "driveFolderName", "maxFileSizeMb", "updatedBy", "updatedAt"]
+    },
+    "FamilyMember": {
+      "title": "FamilyMember",
+      "description": "Non-PII family member profile and membership status.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["admin", "member"] },
+        "status": { "type": "string", "enum": ["active", "pending", "blocked"] },
+        "photoCount": { "type": "number" },
+        "videoCount": { "type": "number" },
+        "totalCount": { "type": "number" },
+        "themePreference": { "type": "string", "enum": ["blush", "ivory", "rose-dark"] },
+        "notifyUploads": { "type": "boolean" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "photoURL", "role", "status", "photoCount", "videoCount", "totalCount", "themePreference", "notifyUploads", "joinedAt", "updatedAt"]
+    },
+    "MemberPrivate": {
+      "title": "MemberPrivate",
+      "description": "PII-isolated private profile data accessible only to the member and admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "deletionRequested": { "type": "boolean" },
+        "deletionRequestedAt": { "type": "string", "format": "date-time" },
+        "privacyShowStats": { "type": "boolean" },
+        "lastReadNotificationsAt": { "type": "string", "format": "date-time" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "deletionRequested", "privacyShowStats", "joinedAt", "updatedAt"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Metadata for an uploaded family photo or video stored in central Drive or local vault.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "originalFilename": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "title": { "type": "string", "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "mediaType": { "type": "string", "enum": ["photo", "video"] },
+        "mimeType": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "storageProvider": { "type": "string", "enum": ["google_drive", "local_vault"] },
+        "driveFileId": { "type": "string", "maxLength": 200 },
+        "contentPath": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "thumbnailPath": { "type": "string", "maxLength": 400 },
+        "fileHash": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "fileSize": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "uploaderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uploaderName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "uploaderPhotoURL": { "type": "string", "maxLength": 500 },
+        "memoryDate": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "year": { "type": "number" },
+        "month": { "type": "number" },
+        "likesCount": { "type": "number" },
+        "uploadedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "originalFilename",
+        "title",
+        "description",
+        "mediaType",
+        "mimeType",
+        "storageProvider",
+        "driveFileId",
+        "contentPath",
+        "thumbnailPath",
+        "fileHash",
+        "fileSize",
+        "durationSec",
+        "width",
+        "height",
+        "uploaderUid",
+        "uploaderName",
+        "uploaderPhotoURL",
+        "memoryDate",
+        "year",
+        "month",
+        "likesCount",
+        "uploadedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemoryLike": {
+      "title": "MemoryLike",
+      "description": "Heart reaction by a family member on a memory item.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "memoryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "memoryId", "createdAt"]
+    },
+    "UploadSession": {
+      "title": "UploadSession",
+      "description": "Chunked or resumable upload session tracking progress and failures.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uploaderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uploaderName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "filename": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "mimeType": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "fileSize": { "type": "number" },
+        "fileHash": { "type": "string", "maxLength": 128 },
+        "totalChunks": { "type": "number" },
+        "uploadedChunks": { "type": "number" },
+        "status": { "type": "string", "enum": ["uploading", "paused", "completed", "failed"] },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "memoryId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uploaderUid", "uploaderName", "filename", "mimeType", "fileSize", "fileHash", "totalChunks", "uploadedChunks", "status", "errorMessage", "memoryId", "createdAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Family-wide or user-targeted in-app notification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["member_joined", "photo_uploaded", "video_uploaded", "upload_completed", "upload_failed", "access_changed"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "recipientScope": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "relatedId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "title", "message", "actorUid", "actorName", "recipientScope", "relatedId", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Admin-only audit log recording membership, upload, and configuration actions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "action", "actorUid", "actorName", "targetId", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/config/{docId}": {
+      "schema": { "$ref": "#/entities/VaultSettings" },
+      "description": "Vault configuration document (settings)."
+    },
+    "/familyMembers/{uid}": {
+      "schema": { "$ref": "#/entities/FamilyMember" },
+      "description": "Family member directory cards (no PII)."
+    },
+    "/memberPrivate/{uid}": {
+      "schema": { "$ref": "#/entities/MemberPrivate" },
+      "description": "PII-isolated member emails and privacy settings."
+    },
+    "/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "Shared family photo and video metadata."
+    },
+    "/memories/{memoryId}/likes/{uid}": {
+      "schema": { "$ref": "#/entities/MemoryLike" },
+      "description": "Individual heart likes for each memory."
+    },
+    "/uploadSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/UploadSession" },
+      "description": "Tracked upload sessions and retry records."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Family and personal activity notifications."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Admin audit trail logs."
+    }
+  }
+}

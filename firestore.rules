@@ -1,0 +1,430 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core identity & validation helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'ishan042026@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isActiveMember() {
+      return isVerified()
+        && exists(/databases/$(database)/documents/familyMembers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/familyMembers/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function isAuthorizedFamily() {
+      return isAdmin() || isActiveMember();
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalTimestamp(data, key) {
+      return !(key in data) || data[key] is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['autoJoinEnabled', 'memberLimit', 'allowDownloads', 'driveFolderName', 'maxFileSizeMb', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['autoJoinEnabled', 'memberLimit', 'allowDownloads', 'driveFolderName', 'maxFileSizeMb', 'updatedBy', 'updatedAt'])
+        && data.autoJoinEnabled is bool
+        && data.memberLimit is number && data.memberLimit >= 1 && data.memberLimit <= 500
+        && data.allowDownloads is bool
+        && data.driveFolderName is string && data.driveFolderName.size() >= 1 && data.driveFolderName.size() <= 100
+        && data.maxFileSizeMb is number && data.maxFileSizeMb >= 10 && data.maxFileSizeMb <= 5000
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFamilyMember(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'photoURL', 'role', 'status', 'photoCount', 'videoCount', 'totalCount', 'themePreference', 'notifyUploads', 'joinedAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'role', 'status', 'photoCount', 'videoCount', 'totalCount', 'themePreference', 'notifyUploads', 'joinedAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.role in ['admin', 'member']
+        && data.status in ['active', 'pending', 'blocked']
+        && data.photoCount is number && data.photoCount >= 0
+        && data.videoCount is number && data.videoCount >= 0
+        && data.totalCount is number && data.totalCount >= 0
+        && data.themePreference in ['blush', 'ivory', 'rose-dark']
+        && data.notifyUploads is bool
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemberPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'deletionRequested', 'privacyShowStats', 'joinedAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'deletionRequested', 'deletionRequestedAt', 'privacyShowStats', 'lastReadNotificationsAt', 'joinedAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.deletionRequested is bool
+        && isOptionalTimestamp(data, 'deletionRequestedAt')
+        && data.privacyShowStats is bool
+        && isOptionalTimestamp(data, 'lastReadNotificationsAt')
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemory(data) {
+      return data.keys().hasAll([
+          'id', 'originalFilename', 'title', 'description', 'mediaType', 'mimeType',
+          'storageProvider', 'driveFileId', 'contentPath', 'thumbnailPath', 'fileHash',
+          'fileSize', 'durationSec', 'width', 'height', 'uploaderUid', 'uploaderName',
+          'uploaderPhotoURL', 'memoryDate', 'year', 'month', 'likesCount',
+          'uploadedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'originalFilename', 'title', 'description', 'mediaType', 'mimeType',
+          'storageProvider', 'driveFileId', 'contentPath', 'thumbnailPath', 'fileHash',
+          'fileSize', 'durationSec', 'width', 'height', 'uploaderUid', 'uploaderName',
+          'uploaderPhotoURL', 'memoryDate', 'year', 'month', 'likesCount',
+          'uploadedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.originalFilename is string && data.originalFilename.size() >= 1 && data.originalFilename.size() <= 255
+        && data.title is string && data.title.size() <= 140
+        && data.description is string && data.description.size() <= 1000
+        && data.mediaType in ['photo', 'video']
+        && data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 100
+        && data.storageProvider in ['google_drive', 'local_vault']
+        && data.driveFileId is string && data.driveFileId.size() <= 200
+        && data.contentPath is string && data.contentPath.size() >= 1 && data.contentPath.size() <= 400
+        && data.thumbnailPath is string && data.thumbnailPath.size() <= 400
+        && data.fileHash is string && data.fileHash.size() >= 16 && data.fileHash.size() <= 128
+        && data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 5368709120
+        && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 86400
+        && data.width is number && data.width >= 0 && data.width <= 20000
+        && data.height is number && data.height >= 0 && data.height <= 20000
+        && isValidId(data.uploaderUid)
+        && data.uploaderName is string && data.uploaderName.size() >= 1 && data.uploaderName.size() <= 100
+        && data.uploaderPhotoURL is string && data.uploaderPhotoURL.size() <= 500
+        && data.memoryDate is string && data.memoryDate.size() >= 4 && data.memoryDate.size() <= 20
+        && data.year is number && data.year >= 1900 && data.year <= 2200
+        && data.month is number && data.month >= 1 && data.month <= 12
+        && data.likesCount is number && data.likesCount >= 0
+        && data.uploadedAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemoryLike(data) {
+      return data.keys().hasAll(['uid', 'memoryId', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'memoryId', 'createdAt'])
+        && isValidId(data.uid)
+        && isValidId(data.memoryId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUploadSession(data) {
+      return data.keys().hasAll([
+          'id', 'uploaderUid', 'uploaderName', 'filename', 'mimeType', 'fileSize',
+          'fileHash', 'totalChunks', 'uploadedChunks', 'status', 'errorMessage',
+          'memoryId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uploaderUid', 'uploaderName', 'filename', 'mimeType', 'fileSize',
+          'fileHash', 'totalChunks', 'uploadedChunks', 'status', 'errorMessage',
+          'memoryId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.uploaderUid)
+        && data.uploaderName is string && data.uploaderName.size() >= 1 && data.uploaderName.size() <= 100
+        && data.filename is string && data.filename.size() >= 1 && data.filename.size() <= 255
+        && data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 100
+        && data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 5368709120
+        && data.fileHash is string && data.fileHash.size() <= 128
+        && data.totalChunks is number && data.totalChunks >= 1 && data.totalChunks <= 10000
+        && data.uploadedChunks is number && data.uploadedChunks >= 0 && data.uploadedChunks <= data.totalChunks
+        && data.status in ['uploading', 'paused', 'completed', 'failed']
+        && data.errorMessage is string && data.errorMessage.size() <= 500
+        && data.memoryId is string && data.memoryId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'id', 'type', 'title', 'message', 'actorUid', 'actorName',
+          'recipientScope', 'relatedId', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'type', 'title', 'message', 'actorUid', 'actorName',
+          'recipientScope', 'relatedId', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.type in ['member_joined', 'photo_uploaded', 'video_uploaded', 'upload_completed', 'upload_failed', 'access_changed']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 300
+        && isValidId(data.actorUid)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100
+        && data.recipientScope is string && data.recipientScope.size() >= 1 && data.recipientScope.size() <= 128
+        && data.relatedId is string && data.relatedId.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['id', 'action', 'actorUid', 'actorName', 'targetId', 'details', 'createdAt'])
+        && data.keys().hasOnly(['id', 'action', 'actorUid', 'actorName', 'targetId', 'details', 'createdAt'])
+        && isValidId(data.id)
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && isValidId(data.actorUid)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100
+        && data.targetId is string && data.targetId.size() <= 128
+        && data.details is string && data.details.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    // Optional admin registry (managed exclusively by bootstrap admin)
+    match /admins/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(uid);
+    }
+
+    // Vault configuration (non-PII policy)
+    match /config/{docId} {
+      allow get: if isVerified() && isValidId(docId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(docId) && isValidSettings(incoming()) && incoming().updatedAt == request.time && incoming().updatedBy == request.auth.uid;
+      allow update: if isAdmin() && isValidId(docId) && isValidSettings(incoming()) && incoming().updatedAt == request.time && incoming().updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // Non-PII family directory cards
+    match /familyMembers/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (request.auth.uid == uid || isAuthorizedFamily());
+      allow list: if isAuthorizedFamily();
+      allow create: if isVerified()
+        && isValidId(uid)
+        && isValidFamilyMember(incoming())
+        && incoming().uid == uid
+        && request.auth.uid == uid
+        && incoming().joinedAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().photoCount == 0
+        && incoming().videoCount == 0
+        && incoming().totalCount == 0
+        && (
+          (isAdmin() && incoming().role == 'admin' && incoming().status == 'active')
+          || (
+            !isAdmin()
+            && incoming().role == 'member'
+            && (
+              incoming().status == 'pending'
+              || (
+                incoming().status == 'active'
+                && (!exists(/databases/$(database)/documents/config/settings)
+                    || get(/databases/$(database)/documents/config/settings).data.autoJoinEnabled == true)
+              )
+            )
+          )
+        );
+      allow update: if isVerified()
+        && isValidId(uid)
+        && isValidFamilyMember(incoming())
+        && incoming().uid == existing().uid
+        && incoming().joinedAt == existing().joinedAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            request.auth.uid == uid
+            && incoming().role == existing().role
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoURL', 'themePreference', 'notifyUploads',
+              'photoCount', 'videoCount', 'totalCount', 'updatedAt'
+            ])
+            && incoming().photoCount >= existing().photoCount
+            && incoming().photoCount <= existing().photoCount + 1
+            && incoming().videoCount >= existing().videoCount
+            && incoming().videoCount <= existing().videoCount + 1
+            && incoming().totalCount == incoming().photoCount + incoming().videoCount
+          )
+        );
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // PII-isolated private member data (email, notification read marker, deletion requests)
+    match /memberPrivate/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(uid)
+        && isValidMemberPrivate(incoming())
+        && incoming().uid == uid
+        && request.auth.uid == uid
+        && incoming().email == request.auth.token.email
+        && incoming().joinedAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(uid)
+        && isValidMemberPrivate(incoming())
+        && incoming().uid == existing().uid
+        && incoming().joinedAt == existing().joinedAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            request.auth.uid == uid
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'deletionRequested', 'deletionRequestedAt', 'privacyShowStats',
+              'lastReadNotificationsAt', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerified() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+    }
+
+    // Shared family media metadata
+    match /memories/{memoryId} {
+      allow get: if isAuthorizedFamily() && isValidId(memoryId);
+      allow list: if isAuthorizedFamily();
+      allow create: if isAuthorizedFamily()
+        && isValidId(memoryId)
+        && isValidMemory(incoming())
+        && incoming().id == memoryId
+        && incoming().uploaderUid == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAuthorizedFamily()
+        && isValidId(memoryId)
+        && isValidMemory(incoming())
+        && incoming().id == existing().id
+        && incoming().uploaderUid == existing().uploaderUid
+        && incoming().fileHash == existing().fileHash
+        && incoming().storageProvider == existing().storageProvider
+        && incoming().driveFileId == existing().driveFileId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().uploaderUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'memoryDate', 'year', 'month', 'updatedAt'
+            ])
+          )
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && (
+              (incoming().likesCount == existing().likesCount + 1
+                && existsAfter(/databases/$(database)/documents/memories/$(memoryId)/likes/$(request.auth.uid)))
+              || (incoming().likesCount == existing().likesCount - 1
+                && !existsAfter(/databases/$(database)/documents/memories/$(memoryId)/likes/$(request.auth.uid)))
+            )
+          )
+        );
+      allow delete: if isAuthorizedFamily()
+        && isValidId(memoryId)
+        && (isAdmin() || existing().uploaderUid == request.auth.uid);
+
+      match /likes/{uid} {
+        allow get: if isAuthorizedFamily() && isValidId(memoryId) && isValidId(uid);
+        allow list: if isAuthorizedFamily() && isValidId(memoryId);
+        allow create: if isAuthorizedFamily()
+          && isValidId(memoryId)
+          && isValidId(uid)
+          && uid == request.auth.uid
+          && isValidMemoryLike(incoming())
+          && incoming().uid == request.auth.uid
+          && incoming().memoryId == memoryId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/memories/$(memoryId));
+        allow update: if false;
+        allow delete: if isAuthorizedFamily()
+          && isValidId(memoryId)
+          && isValidId(uid)
+          && (uid == request.auth.uid || isAdmin());
+      }
+    }
+
+    // Upload sessions (owner or admin)
+    match /uploadSessions/{sessionId} {
+      allow get: if isVerified() && isValidId(sessionId) && (isAdmin() || existing().uploaderUid == request.auth.uid);
+      allow list: if isAdmin() || (isVerified() && existing().uploaderUid == request.auth.uid);
+      allow create: if isAuthorizedFamily()
+        && isValidId(sessionId)
+        && isValidUploadSession(incoming())
+        && incoming().id == sessionId
+        && incoming().uploaderUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAuthorizedFamily()
+        && isValidId(sessionId)
+        && isValidUploadSession(incoming())
+        && incoming().id == existing().id
+        && incoming().uploaderUid == existing().uploaderUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || existing().uploaderUid == request.auth.uid);
+      allow delete: if isVerified() && isValidId(sessionId) && (isAdmin() || existing().uploaderUid == request.auth.uid);
+    }
+
+    // Family & targeted notifications
+    match /notifications/{notificationId} {
+      allow get: if isVerified() && isValidId(notificationId) && (
+        isAdmin()
+        || (isActiveMember() && existing().recipientScope == 'all')
+        || existing().recipientScope == request.auth.uid
+      );
+      allow list: if isAdmin()
+        || (isActiveMember() && existing().recipientScope == 'all')
+        || (isVerified() && existing().recipientScope == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().id == notificationId
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (isAdmin() || isActiveMember() || incoming().type == 'member_joined');
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(notificationId);
+    }
+
+    // Admin-only audit logs
+    match /activityLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(logId)
+        && isValidActivityLog(incoming())
+        && incoming().id == logId
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+  }
+}

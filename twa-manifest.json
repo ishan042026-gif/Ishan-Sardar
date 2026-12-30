@@ -1,0 +1,39 @@
+{
+  "packageId": "com.ishanmemorys.app",
+  "host": "ais-pre-y2owqi6ddqemzvm5jhceag-1064464511347.asia-northeast1.run.app",
+  "name": "Ishan Memorys",
+  "launcherName": "IshanMemorys",
+  "display": "standalone",
+  "themeColor": "#F4B9CF",
+  "themeColorDark": "#1D1419",
+  "navigationColor": "#FDF8F5",
+  "navigationColorDark": "#1D1419",
+  "navigationDividerColor": "#F4B9CF",
+  "navigationDividerColorDark": "#2D2027",
+  "backgroundColor": "#FDF7F4",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://ais-pre-y2owqi6ddqemzvm5jhceag-1064464511347.asia-northeast1.run.app/pwa-512x512.png",
+  "maskableIconUrl": "https://ais-pre-y2owqi6ddqemzvm5jhceag-1064464511347.asia-northeast1.run.app/pwa-maskable-512x512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "ishan-memorys"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://ais-pre-y2owqi6ddqemzvm5jhceag-1064464511347.asia-northeast1.run.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://ais-pre-y2owqi6ddqemzvm5jhceag-1064464511347.asia-northeast1.run.app/",
+  "minSdkVersion": 21,
+  "orientation": "portrait-primary"
+}

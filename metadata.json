@@ -1,0 +1,6 @@
+{
+  "name": "Ishan Memorys",
+  "description": "A private, beautifully crafted family memory vault where authorized family members upload, share, and preserve photos and videos together in one central collection.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,197 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-blush: #F4B9CF;
+  --color-blush-soft: #FCEBF2;
+  --color-rose-petal: #E99BB9;
+  --color-rose-gold: #C27B82;
+  --color-rose-deep: #8C4759;
+  --color-ivory: #FDF8F5;
+  --color-cream: #F8F0EB;
+  --color-plum: #342129;
+  --color-plum-soft: #634954;
+}
+
+:root {
+  color-scheme: light;
+  --surface-canvas: #FDF8F5;
+  --surface-cream: #F7EFEA;
+  --surface-card: #FFFFFF;
+  --surface-glass: rgba(255, 255, 255, 0.84);
+  --border-hairline: rgba(140, 71, 89, 0.12);
+  --text-primary: #342129;
+  --text-secondary: #634954;
+  --text-muted: #846875;
+  --accent-primary: #B55D77;
+  --accent-blush: #F4B9CF;
+  --accent-rose-gold: #C27B82;
+  --shadow-soft: 0 12px 34px -16px rgba(99, 54, 71, 0.16);
+}
+
+.theme-ivory {
+  --surface-canvas: #FAF7F2;
+  --surface-cream: #F2ECE3;
+  --surface-card: #FFFFFF;
+  --surface-glass: rgba(255, 253, 250, 0.86);
+  --border-hairline: rgba(120, 92, 76, 0.13);
+  --text-primary: #332924;
+  --text-secondary: #5E4E46;
+  --text-muted: #7F6D64;
+  --accent-primary: #A66E5E;
+}
+
+.dark {
+  color-scheme: dark;
+  --surface-canvas: #1D1419;
+  --surface-cream: #261B21;
+  --surface-card: #2D2027;
+  --surface-glass: rgba(45, 32, 39, 0.84);
+  --border-hairline: rgba(244, 185, 207, 0.14);
+  --text-primary: #F8ECF1;
+  --text-secondary: #D9BCC7;
+  --text-muted: #B695A3;
+  --accent-primary: #F4B9CF;
+  --accent-blush: #E499B6;
+  --accent-rose-gold: #D6A1A8;
+  --shadow-soft: 0 14px 36px -14px rgba(0, 0, 0, 0.48);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  button, a, input, textarea, select {
+    touch-action: manipulation;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.surface-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-soft);
+}
+
+.surface-glass {
+  background-color: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: var(--border-hairline);
+}
+
+.btn-pastel {
+  background: linear-gradient(135deg, #D981A0 0%, #B85D78 100%);
+  color: #FFFFFF;
+  box-shadow: 0 10px 24px -10px rgba(181, 93, 119, 0.55);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms ease;
+}
+
+.btn-pastel:hover {
+  filter: brightness(1.04);
+}
+
+.btn-pastel:active {
+  transform: scale(0.98);
+}
+
+.btn-pastel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.dark .btn-pastel {
+  background: linear-gradient(135deg, #F4B9CF 0%, #D98CA9 100%);
+  color: #2B1720;
+}
+
+.pb-safe {
+  padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+/* Google official sign-in button */
+.gsi-material-button {
+  -webkit-appearance: none;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(52, 33, 41, 0.16);
+  border-radius: 9999px;
+  color: #342129;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  min-height: 48px;
+  padding: 0 24px;
+  transition: background-color 180ms ease, box-shadow 180ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 6px 20px -10px rgba(52, 33, 41, 0.18);
+}
+
+.gsi-material-button:hover {
+  background-color: #FDF7F9;
+  box-shadow: 0 10px 26px -10px rgba(181, 93, 119, 0.28);
+}
+
+.gsi-material-button:active {
+  transform: scale(0.98);
+}
+
+.gsi-material-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Subtle floating heart/petal ambience */
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(8px, -18px, 0) rotate(6deg);
+    opacity: 0.62;
+  }
+}
+
+.animate-gentle-float {
+  animation: gentleFloat 9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
